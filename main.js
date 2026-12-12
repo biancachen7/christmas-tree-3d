@@ -368,7 +368,7 @@ addEventListener('keydown',e=>{
 });
 
 /* ================= 手勢（MediaPipe Hands） ================= */
-const G={on:false,lm:null,lastVT:-1,snapArm:0,snapCool:0,path:[],stirCool:0,heartStart:0,heartCool:0,rec:null,recStart:0};
+const G={on:false,lm:null,lastVT:-1,snapArm:0,snapCool:0,path:[],stirCool:0,heartStart:0,heartSeen:0,heartCool:0,replaying:false,rec:null,recStart:0};
 const $=id=>document.getElementById(id);
 const d2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function fire(msg){$('iLast').textContent=msg;toast(msg)}
@@ -386,13 +386,13 @@ function handleHands(hands,now){
       const turns=Math.abs(sum)/(2*Math.PI);$('iStir').textContent=turns.toFixed(2);
       if(turns>1.3&&ext>.035&&now>G.stirCool){dropRibbon();G.stirCool=now+3000;G.path=[];fire('攪拌 → 燈帶落下')}
     }
-  }else{G.path=[];$('iSnap').textContent='–';$('iStir').textContent='–'}
+  }else{$('iSnap').textContent='–';$('iStir').textContent='–'}
   if(hands.length>=2){
     const [a,b]=hands,s=(d2(a[0],a[9])+d2(b[0],b[9]))/2,ti=d2(a[4],b[4])/s,ii=d2(a[8],b[8])/s;
     $('iHeart').textContent=ti.toFixed(2)+' / '+ii.toFixed(2);
-    if(ti<.55&&ii<.55&&(a[8].y+b[8].y)<(a[4].y+b[4].y)){if(!G.heartStart)G.heartStart=now;if(now-G.heartStart>250&&now>G.heartCool){burstHearts(24);G.heartCool=now+2500;fire('比心 → 愛心')}}
-    else G.heartStart=0;
+    if(ti<.55&&ii<.55&&(a[8].y+b[8].y)<(a[4].y+b[4].y)){G.heartSeen=now;if(!G.heartStart)G.heartStart=now;if(now-G.heartStart>250&&now>G.heartCool){burstHearts(24);G.heartCool=now+2500;fire('比心 → 愛心')}}
   }else $('iHeart').textContent='–';
+  if(G.heartStart&&now-G.heartSeen>200)G.heartStart=0;
   if(G.rec)G.rec.push({t:Math.round(now-G.recStart),hands:hands.map(h=>h.map(p=>[+p.x.toFixed(4),+p.y.toFixed(4),+p.z.toFixed(4)]))});
 }
 const prev=$('prev'),pctx=prev.getContext('2d');
@@ -426,7 +426,7 @@ async function startGestures(){
   }
 }
 function stepGestures(){
-  if(!G.on||G.video.readyState<2||G.video.currentTime===G.lastVT)return;
+  if(!G.on||G.replaying||G.video.readyState<2||G.video.currentTime===G.lastVT)return;
   G.lastVT=G.video.currentTime;const now=performance.now();
   const res=G.lm.detectForVideo(G.video,now);const hands=res.landmarks||[];
   handleHands(hands,now);if(dbg.classList.contains('open'))drawPreview(G.video,hands);
@@ -441,8 +441,9 @@ $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('json').v
 $('bPlay').onclick=()=>{
   let frames;try{frames=JSON.parse($('json').value)}catch{toast('JSON 格式不對');return}
   if(!Array.isArray(frames)||!frames.length){toast('沒有可回放的資料');return}
-  const t0=performance.now();toast('回放中…');
+  const t0=performance.now();toast('回放中…');G.replaying=true;G.path=[];
   frames.forEach(f=>setTimeout(()=>handleHands((f.hands||[]).map(h=>h.map(([x,y,z])=>({x,y,z}))),t0+f.t),f.t));
+  setTimeout(()=>{G.replaying=false},frames[frames.length-1].t+100);
 };
 
 /* ================= 動畫循環 ================= */
