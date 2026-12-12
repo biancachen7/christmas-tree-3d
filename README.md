@@ -39,4 +39,4 @@ Then open http://localhost:8000 and press **G**.
 
 ## Tech
 
-Three.js (r160), UnrealBloomPass, custom GLSL point shaders, MediaPipe Tasks Vision HandLandmarker. Everything lives in a single `index.html`; all tunable parameters and colors sit at the top of the script.
+Three.js (r160), UnrealBloomPass, custom GLSL point shaders, MediaPipe Tasks Vision HandLandmarker. The page is split into `index.html` (markup), `style.css` (styles) and `main.js` (scene, effects and gestures). All tunable parameters and colors sit at the top of `main.js`.
