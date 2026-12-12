@@ -356,7 +356,7 @@ document.getElementById('bHeart').onclick=()=>burstHearts();
 const bSpin=document.getElementById('bSpin');bSpin.classList.toggle('on',spin);
 function toggleSpin(){spin=!spin;bSpin.classList.toggle('on',spin)}
 bSpin.onclick=toggleSpin;
-const dbg=document.getElementById('dbg');
+const dbg=document.getElementById('panel');
 function toggleDbg(){dbg.classList.toggle('open');document.getElementById('bDbg').classList.toggle('on',dbg.classList.contains('open'))}
 document.getElementById('bDbg').onclick=toggleDbg;
 document.getElementById('bGesture').onclick=()=>startGestures();
@@ -404,10 +404,15 @@ function drawPreview(video,hands){
 async function startGestures(){
   if(G.on){toast('手勢已開啟');return}
   const btn=$('bGesture');btn.classList.add('on');toast('正在開啟相機與手勢模型…',4000);
+  const video=$('cam');
   try{
-    const video=$('cam');
     const stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}});
     video.srcObject=stream;await video.play();
+  }catch(err){
+    btn.classList.remove('on');
+    toast('開不了相機：請在瀏覽器允許相機權限，並用 https 或 localhost 打開這個頁面。現在可以用鍵盤 L / S / H。',7000);return;
+  }
+  try{
     const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
     const vision=await import(V+'/vision_bundle.mjs');
     const files=await vision.FilesetResolver.forVisionTasks(V+'/wasm');
@@ -416,7 +421,8 @@ async function startGestures(){
     toast('手勢已開啟：打響指、攪拌、比心試試看',3000);
   }catch(err){
     btn.classList.remove('on');
-    toast('這個預覽視窗不允許使用相機。把 HTML 檔下載到電腦，用本機伺服器打開就能用手勢；現在可以用按鈕或鍵盤 L / S / H。',7000);
+    console.error('[gesture]',err);
+    toast('相機已開啟，但手勢模型載入失敗：'+(err&&err.message||err),7000);
   }
 }
 function stepGestures(){
