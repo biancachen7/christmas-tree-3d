@@ -410,13 +410,15 @@ async function startGestures(){
     video.srcObject=stream;await video.play();
   }catch(err){
     btn.classList.remove('on');
-    toast('開不了相機：請在瀏覽器允許相機權限，並用 https 或 localhost 打開這個頁面。現在可以用鍵盤 L / S / H。',7000);return;
+    console.error('[camera]',err);toast('開不了相機（'+(err&&err.name||'Error')+'）：請允許這個網站使用相機，並確認沒有其他 App 正在用相機。現在可以用鍵盤 L / S / H。',8000);return;
   }
   try{
     const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
     const vision=await import(V+'/vision_bundle.mjs');
     const files=await vision.FilesetResolver.forVisionTasks(V+'/wasm');
-    G.lm=await vision.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
+    const opts=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:2});
+    try{G.lm=await vision.HandLandmarker.createFromOptions(files,opts('GPU'))}
+    catch(e){console.warn('[gesture] GPU failed, using CPU',e);G.lm=await vision.HandLandmarker.createFromOptions(files,opts('CPU'))}
     G.video=video;G.on=true;if(!dbg.classList.contains('open'))toggleDbg();
     toast('手勢已開啟：打響指、攪拌、比心試試看',3000);
   }catch(err){
